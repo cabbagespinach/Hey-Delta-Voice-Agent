@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""websearch "query" [max results]: web search for Qwen Code inside the wall.
+
+Asks the agent's key relay (WEBSEARCH_URL, outside the wall), which adds the Tavily key and calls Tavily.
+No key is ever inside the wall. Prints a short answer and the top results (title, URL, text).
+"""
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+if len(sys.argv) < 2 or not sys.argv[1].strip():
+    sys.exit('usage: websearch "query" [max results, 1-8]')
+query = sys.argv[1].strip()
+n = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 5
+req = urllib.request.Request(os.environ.get("WEBSEARCH_URL", ""), method="POST",
+                             data=json.dumps({"query": query, "max_results": max(1, min(n, 8))}).encode(),
+                             headers={"Content-Type": "application/json"})
+try:
+    with urllib.request.urlopen(req, timeout=40) as r:
+        print(r.read().decode(errors="replace"))
+except urllib.error.HTTPError as e:
+    sys.exit(f"websearch failed: {e.read().decode(errors='replace')[:300]}")
+except Exception as e:  # noqa: BLE001
+    sys.exit(f"websearch failed: {e}")

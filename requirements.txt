@@ -1,0 +1,22 @@
+# Pi test scripts, MCP servers and router. Pipecat is pinned: its API changes between releases.
+pipecat-ai[silero,groq,deepgram,mcp,anthropic]==1.13.0
+piper-tts>=1.3,<2
+python-pptx>=1.0,<2   # Qwen Code PowerPoint builds (agent/pptx_maker.py)
+fastembed>=0.9,<1
+websockets>=15
+httpx
+sounddevice
+numpy
+python-dotenv
+onnxruntime
+mutagen
+google-api-python-client
+google-auth
+ytmusicapi       # YouTube Music search (no account)
+yt-dlp           # lets mpv stream YouTube Music
+# Only for agent/me4_prepare.py (making data/me4 before demo day; not needed to run the agent)
+pymupdf          # PDF text + rendering scanned pages
+python-docx      # Word
+openpyxl         # Excel
+pillow>=11.1,<13  # images (pipecat 1.13 needs <13)
+pillow-heif<1.9  # 1.9 needs pillow 13; iPhone HEIC photos (optional: without it HEIC files are reported as not read)

@@ -1,0 +1,14 @@
+# Never: keys, OAuth files, contacts, logs, recordings, models, voices, prepared demo data, build outputs.
+.env
+*.secret*
+contacts.json
+__pycache__/
+*.pyc
+models/
+voices/
+data/
+tasks/
+results/
+*.wav
+*.onnx
+*.zip

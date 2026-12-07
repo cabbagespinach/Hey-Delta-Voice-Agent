@@ -1,0 +1,56 @@
+TOKEN CHECK - every key / token the agent uses (kit 06c, 06c_dashboard, 06c_demo)
+==================================================================================
+
+One script, docs/check_tokens.py, sends one tiny request per service and prints PASS / FAIL / SKIP.
+It never prints a key. Nothing is sent, created or changed (the Google token is saved back only if it
+needed a refresh, as the agent does). Cost: two short gpt-oss replies on OpenRouter, one Qwen reply,
+1 Tavily credit, one free Places "IDs only" search.
+
+
+1. COPY IT TO THE PI (from the laptop / dev machine)
+    scp check_tokens.py heydelta@<pi-ip>:~/
+
+2. RUN (on the Pi; the agent can keep running)
+    source /home/heydelta/ME3/ME3/bin/activate
+    python ~/check_tokens.py
+  It reads /home/heydelta/ME3/.env (another file: --env <path>).
+
+3. WHAT IT CHECKS
+    Deepgram (ASR)            DEEPGRAM_API_KEY         lists your Deepgram projects
+    OpenRouter key            OPENROUTER_API_KEY       the key, money used and credit left
+    OpenRouter -> cerebras    OPENROUTER_API_KEY       a real gpt-oss-120b reply from Cerebras only
+    OpenRouter -> groq        OPENROUTER_API_KEY       a real gpt-oss-120b reply from Groq only (the backup)
+    Groq direct               GROQ_API_KEY             only for --llm groq; SKIP if not in .env (that's fine)
+    Qwen (builds)             QWEN_API_KEY, QWEN_BASE_URL, QWEN_MODEL   a real reply from your Qwen
+    Tavily (web search)       TAVILY_API_KEY           one search
+    Google Places             GOOGLE_MAPS_API_KEY      one place search
+    Google token (Cal/Gmail)  GOOGLE_TOKEN_FILE        refresh + read 1 calendar event + Gmail profile
+                              (default ~/.secrets/google_token.json)
+    GitHub Pages              GITHUB_TOKEN, GITHUB_PAGES_REPO   the repo is public, the token can push, Pages state
+                              (only used by kit 2026-11-07_github)
+
+4. EXPECTED OUTPUT (yours has your numbers)
+    PASS  Deepgram (ASR)         1 project(s), 0.6 s
+    PASS  OpenRouter key         used $0.4210, no limit set
+    PASS  OpenRouter -> cerebras openai/gpt-oss-120b via Cerebras, 0.9 s, reply 'OK'
+    PASS  OpenRouter -> groq     openai/gpt-oss-120b via Groq, 1.1 s, reply 'OK'
+    SKIP  Groq direct            no GROQ_API_KEY (only needed for --llm groq)
+    PASS  Qwen (builds)          <your model>, 2.3 s, reply 'OK'
+    PASS  Tavily (web search)    1 result(s), 1.4 s
+    PASS  Google Places          1 place(s), 0.5 s
+    PASS  Google token (Cal/Gmail) Calendar and Gmail OK, scopes: calendar.events, gmail.readonly
+
+    ALL PASS
+
+5. IF SOMETHING FAILS
+  [ ] HTTP 401 / 403, "Authentication failed", "Missing Authentication header", "invalid API key":
+      the key is wrong, expired or revoked. Make a new one on that service's site and replace it in
+      /home/heydelta/ME3/.env (no quotes, no spaces around =). Restart the agent afterwards.
+  [ ] OpenRouter HTTP 402: out of credit. Add credit on openrouter.ai.
+  [ ] OpenRouter -> cerebras fails but -> groq passes: the agent still works (Groq is the backup), just
+      slower. HTTP 429 = rate limit, try again in a minute.
+  [ ] Qwen "Name or service not known" / timeout: QWEN_BASE_URL is wrong or the server is down.
+  [ ] Google Places HTTP 403 "not enabled": turn on "Places API (New)" for that key in Google Cloud.
+  [ ] Google token "refresh rejected": the token expired (Testing mode = 7 days) or was revoked.
+      On the laptop: python make_google_token.py, then copy the new token to ~/.secrets/google_token.json.
+  [ ] Every line FAIL with URLError: the Pi has no internet (check Wi-Fi).
